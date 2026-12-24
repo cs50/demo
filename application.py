@@ -3,11 +3,11 @@
 import json
 import os
 
-from authlib.integrations.flask_client import OAuth
+from authlib.integrations.flask_client import OAuth, OAuthError
 from flask import Flask, abort, redirect, render_template, session, url_for
 from flask_session import Session
 from werkzeug import security
-from werkzeug.contrib.fixers import ProxyFix
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 # Application
 app = Flask(__name__)
@@ -67,8 +67,12 @@ def logout():
 # GET /redirect_uri
 @app.route("/redirect_uri")
 def redirect_uri():
-    token = auth0.authorize_access_token()
+    try:
+        token = auth0.authorize_access_token()
+    except OAuthError as e:
+        print(f"Login failed: {str(e)!r}")
+        abort(400)
     print(token)
-    print(auth0.parse_id_token(token))
+    print(token.get("userinfo"))  # Validated claims from ID token
     session["userinfo"] = auth0.get("userinfo").json()
     return redirect(url_for("index"))
